@@ -66,6 +66,22 @@ class AnalysisResult(BaseModel):
         ),
     )
     emotional_language_score: int = Field(ge=0, le=10)
+    confidence: float = Field(
+        default=0.5,
+        ge=0,
+        le=1,
+        description=(
+            "Self-assessed confidence in this analysis on a 0 to 1 scale: "
+            "0 = no confidence, 1 = fully confident. Base it only on the "
+            "provided article: raise it when the text is long enough, the "
+            "framing signals are clear and internally consistent, quoted "
+            "sources and perspectives are identifiable, and the headline "
+            "matches the body; lower it when the text is short, ambiguous, "
+            "mixed, or contradictory, when political_lean is 'Unclear', or "
+            "when key evidence is missing. This rates confidence in the "
+            "analysis itself, not the truth or bias of the article."
+        ),
+    )
     flagged_terms: List[FlaggedTerm]
     framing_analysis: FramingAnalysis
     missing_context: List[str]

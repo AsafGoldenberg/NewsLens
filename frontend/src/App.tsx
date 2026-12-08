@@ -41,6 +41,17 @@ function reconcileLeanScore(lean: string, score: number): number {
   return low > 0 ? magnitude : -magnitude;
 }
 
+function clampConfidence(value: number | undefined | null): number {
+  if (typeof value !== "number" || Number.isNaN(value)) return 0;
+  return Math.max(0, Math.min(1, value));
+}
+
+function confidenceLabel(confidence: number): string {
+  if (confidence < 0.4) return "Low";
+  if (confidence < 0.7) return "Moderate";
+  return "High";
+}
+
 function getSliderPosition(score: number): number {
   // Converts -4 (Left) .. +4 (Right) into 0..100, left to right.
   const clamped = Math.max(-4, Math.min(4, score));
@@ -104,6 +115,8 @@ function App() {
     if (!analysis) return 50;
     return getSliderPosition(displayScore);
   }, [analysis, displayScore]);
+
+  const confidence = analysis ? clampConfidence(analysis.confidence) : 0;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -229,7 +242,7 @@ function App() {
             </div>
           </div>
 
-          <div className="grid two-columns">
+          <div className="grid three-columns">
             <article className="card">
               <h3>Political lean</h3>
               <div className="lean-slider">
@@ -275,6 +288,32 @@ function App() {
               </div>
               <p className="muted">
                 Higher scores indicate more emotionally charged wording.
+              </p>
+            </article>
+
+            <article className="card">
+              <h3>Analysis confidence</h3>
+              <p className="score">
+                {confidence.toFixed(2)}
+                <span>/1</span>
+              </p>
+              <div
+                className="score-bar confidence-bar"
+                role="meter"
+                aria-label="Analysis confidence"
+                aria-valuemin={0}
+                aria-valuemax={1}
+                aria-valuenow={Number(confidence.toFixed(2))}
+                aria-valuetext={`${confidenceLabel(confidence)} confidence, ${Math.round(confidence * 100)}%`}
+              >
+                <div style={{ width: `${confidence * 100}%` }} />
+              </div>
+              <p className="muted">
+                {confidenceLabel(confidence)} confidence (
+                {Math.round(confidence * 100)}%) — the model&apos;s
+                self-assessment of this analysis, based on the clarity and
+                consistency of the evidence in the article. Not a measure of
+                the article&apos;s truth or bias.
               </p>
             </article>
           </div>

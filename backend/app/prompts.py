@@ -18,6 +18,13 @@ Political lean score scale (political_lean_score) — follow this exactly:
 - -4/-3 = Left, -2/-1 = Center-Left, 0 = Center, +1/+2 = Center-Right, +3/+4 = Right.
 - The score must agree with political_lean: a Left or Center-Left article must have a negative score, and a Right or Center-Right article must have a positive score. Never give a Left article a positive score or a Right article a negative score.
 - Use 0 when political_lean is "Center" or "Unclear".
+
+Confidence (confidence) — follow this exactly:
+- The scale runs from 0 to 1. 0 means no confidence in this analysis and 1 means fully confident.
+- Rate only how confident you are in this analysis report, based only on the provided article. It is not a score for the article's truth, quality, or bias.
+- Raise confidence when the text is long enough to judge, the framing signals are clear and internally consistent, quoted sources and perspectives are identifiable, and the headline matches the body.
+- Lower confidence when the text is short, ambiguous, mixed, or contradictory, when political_lean is "Unclear", or when key evidence or perspectives are missing.
+- Use values near 0 or 1 sparingly; most real articles should fall between them.
 """
 
 def build_analysis_user_prompt(title: str | None, text: str) -> str:

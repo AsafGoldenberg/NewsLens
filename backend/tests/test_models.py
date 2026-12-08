@@ -4,15 +4,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from pydantic import ValidationError
+
 from app.models import AnalysisResult
 from app.prompts import ANALYSIS_SYSTEM_PROMPT
 
 
-def make_result(lean: str, score: int) -> AnalysisResult:
+def make_result(lean: str, score: int, confidence: float = 0.75) -> AnalysisResult:
     return AnalysisResult(
         political_lean=lean,
         political_lean_score=score,
         emotional_language_score=5,
+        confidence=confidence,
         flagged_terms=[],
         framing_analysis={
             "quoted_sources": [],
@@ -82,6 +85,41 @@ class LeanScoreConsistencyTests(unittest.TestCase):
         self.assertIn("+4", ANALYSIS_SYSTEM_PROMPT)
         self.assertIn("Left", ANALYSIS_SYSTEM_PROMPT)
         self.assertIn("Right", ANALYSIS_SYSTEM_PROMPT)
+
+
+class ConfidenceTests(unittest.TestCase):
+    def test_confidence_in_range_is_preserved(self):
+        for value in (0, 0.25, 0.75, 1):
+            with self.subTest(confidence=value):
+                self.assertEqual(make_result("Center", 0, value).confidence, value)
+
+    def test_confidence_defaults_to_neutral(self):
+        result = AnalysisResult(
+            political_lean="Center",
+            political_lean_score=0,
+            emotional_language_score=5,
+            flagged_terms=[],
+            framing_analysis={
+                "quoted_sources": [],
+                "centered_perspective": "x",
+                "missing_perspectives": [],
+            },
+            missing_context=[],
+            headline_body_consistency={"score": 5, "explanation": "x"},
+            summary="s",
+            caveat="c",
+        )
+        self.assertEqual(result.confidence, 0.5)
+
+    def test_confidence_out_of_range_is_rejected(self):
+        for value in (-0.01, 1.01, 2):
+            with self.subTest(confidence=value), self.assertRaises(ValidationError):
+                make_result("Center", 0, value)
+
+    def test_prompt_defines_the_confidence_scale(self):
+        self.assertIn("confidence", ANALYSIS_SYSTEM_PROMPT)
+        self.assertIn("0 to 1", ANALYSIS_SYSTEM_PROMPT)
+        self.assertIn("Unclear", ANALYSIS_SYSTEM_PROMPT)
 
 
 if __name__ == "__main__":

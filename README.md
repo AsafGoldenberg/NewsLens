@@ -13,6 +13,7 @@ The goal of this project is not to determine objective truth or label an article
 - Generate structured AI analysis using the OpenAI API
 - Display political-lean signals on a left-to-right spectrum
 - Score emotional language from 0–10
+- Show an LLM self-assessed confidence meter from 0–1 for the analysis
 - Flag emotionally charged words and phrases
 - Analyze framing:
   - Who is quoted

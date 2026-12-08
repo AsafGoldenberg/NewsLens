@@ -17,6 +17,8 @@ export type AnalysisResult = {
   political_lean: PoliticalLean;
   political_lean_score: number;
   emotional_language_score: number;
+  /** LLM self-assessed confidence in this analysis, 0 to 1. */
+  confidence: number;
   flagged_terms: FlaggedTerm[];
   framing_analysis: {
     quoted_sources: string[];

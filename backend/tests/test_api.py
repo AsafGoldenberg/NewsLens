@@ -26,6 +26,7 @@ ANALYSIS = {
     "political_lean": "Center",
     "political_lean_score": 0,
     "emotional_language_score": 2,
+    "confidence": 0.85,
     "flagged_terms": [],
     "framing_analysis": {
         "quoted_sources": [],
@@ -171,6 +172,7 @@ class AnalyzeEndpointTests(unittest.TestCase):
             response = self.post(input_type="text", content=LONG_TEXT)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["political_lean"], "Center")
+        self.assertEqual(response.json()["confidence"], 0.85)
 
     def test_oversized_content_is_rejected_before_any_work(self):
         llm = AsyncMock(return_value=ANALYSIS)
