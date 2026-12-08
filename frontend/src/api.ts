@@ -23,8 +23,11 @@ export async function analyzeArticle(
 
     try {
       const errorData = await response.json();
-      if (errorData.detail) {
+      if (typeof errorData.detail === "string") {
         message = errorData.detail;
+      } else if (Array.isArray(errorData.detail) && errorData.detail[0]?.msg) {
+        // FastAPI validation errors (422) come back as a list of {msg, loc, ...}.
+        message = errorData.detail[0].msg;
       }
     } catch {
       // Ignore JSON parsing errors for non-JSON error responses.

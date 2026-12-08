@@ -12,6 +12,12 @@ Important rules:
 - Political lean should describe textual framing signals, not the absolute truth of the article.
 - Missing context should describe what a more balanced article might include, not accuse the author of hiding information.
 - If there is not enough evidence for a political lean, use "Unclear".
+
+Political lean score scale (political_lean_score) — follow this exactly:
+- The scale runs from -4 to +4. Negative scores are Left, positive scores are Right, and 0 is Center.
+- -4/-3 = Left, -2/-1 = Center-Left, 0 = Center, +1/+2 = Center-Right, +3/+4 = Right.
+- The score must agree with political_lean: a Left or Center-Left article must have a negative score, and a Right or Center-Right article must have a positive score. Never give a Left article a positive score or a Right article a negative score.
+- Use 0 when political_lean is "Center" or "Unclear".
 """
 
 def build_analysis_user_prompt(title: str | None, text: str) -> str:

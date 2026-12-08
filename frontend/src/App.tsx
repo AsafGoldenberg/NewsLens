@@ -7,17 +7,44 @@ const EXAMPLE_ARTICLE = `The government announced a new education policy today, 
 
 The article quotes several government officials and one opposition lawmaker, but it does not include comments from teachers, parents, or independent education researchers. The headline describes the policy as a dramatic overhaul, while the body of the article presents a more cautious and mixed picture. Education experts have previously warned that large reforms can fail when implementation details are unclear, though some researchers say targeted funding can improve long-term outcomes when paired with teacher training and accountability measures.`;
 
+// Canonical scale: -4 = Left, 0 = Center, +4 = Right. Each label owns one
+// band; the backend enforces the same bands in AnalysisResult.
+const LEAN_SCORE_BANDS: Record<string, readonly [number, number]> = {
+  Left: [-4, -3],
+  "Center-Left": [-2, -1],
+  Center: [0, 0],
+  "Center-Right": [1, 2],
+  Right: [3, 4],
+  Unclear: [0, 0],
+};
+
 function leanLabel(score: number): string {
   if (score <= -3) return "Left";
   if (score < 0) return "Center-Left";
   if (score === 0) return "Center";
-  if (score <= 3) return "Center-Right";
+  if (score < 3) return "Center-Right";
   return "Right";
 }
 
+// Move a score into the band of its label, so the marker can never sit on
+// the opposite side of the slider from the displayed lean.
+function reconcileLeanScore(lean: string, score: number): number {
+  const band = LEAN_SCORE_BANDS[lean];
+  if (!band) return Math.max(-4, Math.min(4, score));
+  const [low, high] = band;
+  if (low === high) return low;
+  if (low <= score && score <= high) return score;
+  const magnitude = Math.min(
+    Math.max(Math.abs(score), Math.min(Math.abs(low), Math.abs(high))),
+    Math.max(Math.abs(low), Math.abs(high)),
+  );
+  return low > 0 ? magnitude : -magnitude;
+}
+
 function getSliderPosition(score: number): number {
-  // Converts -4..4 into 0..100
-  return ((score + 4) / 8) * 100;
+  // Converts -4 (Left) .. +4 (Right) into 0..100, left to right.
+  const clamped = Math.max(-4, Math.min(4, score));
+  return ((clamped + 4) / 8) * 100;
 }
 
 function highlightFlaggedTerms(article: string, terms: FlaggedTerm[]) {
@@ -69,10 +96,14 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
+  const displayScore = analysis
+    ? reconcileLeanScore(analysis.political_lean, analysis.political_lean_score)
+    : 0;
+
   const sliderPosition = useMemo(() => {
     if (!analysis) return 50;
-    return getSliderPosition(analysis.political_lean_score);
-  }, [analysis]);
+    return getSliderPosition(displayScore);
+  }, [analysis, displayScore]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -218,8 +249,14 @@ function App() {
 
               <p className="big-value">{analysis.political_lean}</p>
               <p className="muted">
-                Score: {analysis.political_lean_score} / 4{" "}
-                <span>({leanLabel(analysis.political_lean_score)})</span>
+                Score: {displayScore} / 4{" "}
+                <span>
+                  (
+                  {analysis.political_lean === "Unclear"
+                    ? "Unclear"
+                    : leanLabel(displayScore)}
+                  )
+                </span>
               </p>
             </article>
 
